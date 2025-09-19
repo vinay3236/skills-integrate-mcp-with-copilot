@@ -3,6 +3,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const activitySelect = document.getElementById("activity");
   const signupForm = document.getElementById("signup-form");
   const messageDiv = document.getElementById("message");
+  const createActivityForm = document.getElementById("create-activity-form");
+  const createActivityMessage = document.getElementById("create-activity-message");
 
   // Function to fetch activities from API
   async function fetchActivities() {
@@ -55,6 +57,59 @@ document.addEventListener("DOMContentLoaded", () => {
         option.textContent = name;
         activitySelect.appendChild(option);
       });
+
+      // Reset create activity form fields
+      if (createActivityForm) createActivityForm.reset();
+  // Handle create activity form submission
+  if (createActivityForm) {
+    createActivityForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const name = document.getElementById("activity-name").value.trim();
+      const description = document.getElementById("activity-description").value.trim();
+      const schedule = document.getElementById("activity-schedule").value.trim();
+      const max = parseInt(document.getElementById("activity-max").value, 10);
+
+      if (!name || !description || !schedule || !max) {
+        createActivityMessage.textContent = "All fields are required.";
+        createActivityMessage.className = "error";
+        createActivityMessage.classList.remove("hidden");
+        return;
+      }
+
+      try {
+        const response = await fetch("/activities/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            description,
+            schedule,
+            max_participants: max,
+            participants: []
+          })
+        });
+        const result = await response.json();
+        if (response.ok) {
+          createActivityMessage.textContent = result.message;
+          createActivityMessage.className = "success";
+          fetchActivities();
+        } else {
+          createActivityMessage.textContent = result.detail || "An error occurred";
+          createActivityMessage.className = "error";
+        }
+        createActivityMessage.classList.remove("hidden");
+        setTimeout(() => {
+          createActivityMessage.classList.add("hidden");
+        }, 5000);
+      } catch (error) {
+        createActivityMessage.textContent = "Failed to create activity. Please try again.";
+        createActivityMessage.className = "error";
+        createActivityMessage.classList.remove("hidden");
+        console.error("Error creating activity:", error);
+      }
+    });
+  }
 
       // Add event listeners to delete buttons
       document.querySelectorAll(".delete-btn").forEach((button) => {
